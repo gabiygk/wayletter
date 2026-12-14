@@ -1,0 +1,5 @@
+<svg aria-hidden="true" viewBox="0 0 1200 170" preserveAspectRatio="xMaxYMax slice">
+<path d="M0 34H800C920 34 980 60 1050 92C1100 114 1150 118 1170 138H0Z" fill="#fffaf2"></path><path d="M0 34H800C880 34 930 46 980 60C920 54 860 52 800 52H0Z" fill="#d42d14"></path><path d="M0 112H1112C1140 120 1160 126 1170 138H0Z" fill="#2a0f14"></path><path d="M0 102H1080L1096 108H0Z" fill="#ff8fab"></path><path d="M934 60C966 62 990 70 1012 80H950Z" fill="#2a0f14"></path>
+<path d="M20 64h50v26h-50zM90 64h50v26h-50zM160 64h50v26h-50zM300 64h50v26h-50zM370 64h50v26h-50zM440 64h50v26h-50zM510 64h50v26h-50zM660 64h50v26h-50zM730 64h50v26h-50zM800 64h50v26h-50z" fill="#2a0f14"></path><path d="M240 58h34v54h-34zM590 58h34v54h-34zM870 58h32v54h-32z" fill="none" stroke="#e2d3c4" stroke-width="4"></path>
+<path d="M0 142H1200V150H0Z" fill="#a31c2c"></path><path d="M0 150H1200V170H0Z" fill="#2a0f14"></path>
+</svg>

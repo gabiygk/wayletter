@@ -1,0 +1,8 @@
+<svg aria-hidden="true" viewBox="0 0 1200 400" preserveAspectRatio="xMidYMax slice">
+<circle cx="800" cy="90" r="56" fill="#ffc629"></circle>
+<path d="M0 400V200H120V140H230V220H300V120H400V180H470V230H560V150H680V210H740V170H860V240H920V130H1030V190H1110V150H1200V400Z" fill="#8a1746"></path>
+<path d="M0 400V270H90V230H200V290H330V210H440V400ZM520 400V240H640V400ZM720 400V220H850V290H960V230H1080V280H1200V400Z" fill="#2a0f14"></path>
+<path d="M346 228h34v120h-34z" fill="#ff8fab"></path><path d="M392 228h34v84h-34z" fill="#ffc629"></path><path d="M540 258h80v34h-80z" fill="#d42d14"></path><path d="M540 302h36v46h-36z" fill="#ffc629"></path><path d="M584 302h36v46h-36z" fill="#ff8fab"></path><path d="M742 240h36v130h-36z" fill="#d42d14"></path><path d="M790 240h44v44h-44z" fill="#ffc629"></path><path d="M790 294h44v30h-44z" fill="#fffaf2"></path>
+<g lang="ja" font-family="Dela Gothic One, Hiragino Sans, sans-serif" font-size="24" text-anchor="middle"><text x="363" y="254" fill="#2a0f14">ラ</text><text x="363" y="281" fill="#2a0f14">｜</text><text x="363" y="308" fill="#2a0f14">メ</text><text x="363" y="335" fill="#2a0f14">ン</text><text x="409" y="264" fill="#2a0f14">酒</text><text x="580" y="284" fill="#ffffff">渋谷</text><text x="760" y="266" fill="#ffffff">カ</text><text x="760" y="295" fill="#ffffff">ラ</text><text x="760" y="324" fill="#ffffff">オ</text><text x="760" y="353" fill="#ffffff">ケ</text><text x="812" y="271" fill="#2a0f14">茶</text></g>
+<path d="M0 372H1200V400H0Z" fill="#5a0f35"></path><path d="M440 378h50l-12 22h-56zM530 378h44v22h-50zM620 378h44l6 22h-50zM710 378h44l20 22h-54z" fill="#fffaf2"></path>
+</svg>

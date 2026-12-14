@@ -1,0 +1,29 @@
+import type { Booking, MailItem, Trip } from '../shared/model';
+
+/** Made-up trip for yoursite.netlify.app/?demo. Nothing here is saved. */
+const b = (x: Partial<Booking> & Pick<Booking, 'id' | 'type' | 'title' | 'start'>): Booking => ({ from: '', to: '', end: null, details: '', address: '', ref: '', price: null, currency: 'USD', by: 'a', ...x });
+export const demoTrip: Trip = {
+  title: 'Japan in March', people: { a: 'Ana', b: 'Ben' }, ready: true,
+  stops: [
+    { id: 's1', city: 'Tokyo', start: '2027-03-21', end: '2027-03-25', lat: 35.6812, lng: 139.7671 },
+    { id: 's2', city: 'Nagano', start: '2027-03-25', end: '2027-03-28', lat: 36.6431, lng: 138.1887 },
+    { id: 's3', city: 'Tokyo', start: '2027-03-28', end: '2027-03-30', lat: 35.6812, lng: 139.7671 },
+  ],
+  bookings: [
+    b({ id: 'b1', type: 'flight', title: 'United', from: 'SFO', to: 'HND', start: '2027-03-20T11:00', end: '2027-03-21T14:30', details: 'Seats 34A and 34B', ref: 'SAMPLE', price: 2480 }),
+    b({ id: 'b2', type: 'stay', title: 'Sample Hotel Asakusa', to: 'Tokyo', start: '2027-03-21T15:00', end: '2027-03-25', price: 820 }),
+    b({ id: 'b3', type: 'train', title: 'Shinkansen', from: 'Tokyo', to: 'Nagano', start: '2027-03-25T10:20', end: '2027-03-25T11:45', details: 'Car 7, seats 12D and 12E', price: 17000, currency: 'JPY' }),
+    b({ id: 'b4', type: 'stay', title: 'Sample Ryokan Zenkojimae', to: 'Nagano', start: '2027-03-25', end: '2027-03-28', details: 'Dinner included', price: 690, by: 'b' }),
+    b({ id: 'b5', type: 'stay', title: 'Sample Hotel Shibuya', to: 'Tokyo', start: '2027-03-28T15:00', end: '2027-03-30', price: 430, by: 'b' }),
+    b({ id: 'b6', type: 'flight', title: 'United', from: 'HND', to: 'SFO', start: '2027-03-30T16:40', end: '2027-03-30T10:05', ref: 'SAMPLE' }),
+  ],
+  places: [
+    { id: 'p1', name: 'Senso-ji', why: 'Temple in Asakusa, calmest early or after dark', city: 'Tokyo', art: 'lantern', day: '2027-03-22', lat: 35.7148, lng: 139.7967, by: 'a' },
+    { id: 'p2', name: 'Yanaka Ginza', why: 'Old shopping street with snacks and cats', city: 'Tokyo', art: 'cat', day: '2027-03-22', lat: 35.7276, lng: 139.7656, by: 'b' },
+    { id: 'p3', name: 'Jigokudani Monkey Park', why: 'Macaques bathing in a hot spring', city: 'Nagano', art: 'monkey', day: '2027-03-26', lat: 36.7327, lng: 138.4622, by: 'a' },
+  ],
+};
+export const demoMail: MailItem[] = [{
+  id: 'm1', at: '2026-12-14T17:00:00Z', who: 'a', from: 'United', subject: 'Your seats', status: 'ready',
+  bookings: [{ ...demoTrip.bookings[5], id: 'm1-0', details: 'Seats 31A and 31B', cancelled: false }],
+}];
