@@ -100,7 +100,7 @@ export function MailScreen({ trip, mail, address, me, store }: { trip: Trip; mai
             <li>If the list looks right, choose "start" and click Run. The bookings show up on this page.</li>
           </ol>
         </>
-      ) : <p>Email isn't hooked up yet. The README has the steps. Until then, use "Add a booking" at the bottom of the Trip page.</p>}
+      ) : <p>Email isn't hooked up yet. The setup guide (docs/SETUP.md) has the steps. Until then, use "Add a booking" at the bottom of the Trip page.</p>}
     </main>
   );
 }

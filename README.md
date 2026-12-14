@@ -1,68 +1,78 @@
+![Wayletter on a laptop and two phones](docs/images/wayletter.png)
+
 # Wayletter
 
-A shared trip for two: flights, hotels and trains in one illustrated scroll, stickers for places you want to go, and a running total.
+**A trip planner for two that reads your booking emails and turns them into an illustrated journey.**
 
-Add `?demo` to the address to see it with made-up data. Nothing in the demo is saved.
+Flights, hotels and trains arrive from both travelers' inboxes. Places to visit become stickers on a map. Each stop opens with an illustrated scene. It's in use for a real trip to Japan.
 
-## Put it online
+### [Try the live demo](https://wayletter.netlify.app/?demo)
 
-You need a free [Netlify](https://www.netlify.com) account. Dragging the folder onto Netlify won't work, because the app has a server part. Run these in this folder instead:
+No sign-up. The demo trip is made up, and nothing you change is saved.
 
-1. Sign in: `npx netlify-cli login`
-2. Create the site: `npx netlify-cli init`, then choose to create a project and deploy manually.
-3. Choose your shared trip password: `npx netlify-cli env:set TRIP_PASSWORD "your password"`. Keep the word `TRIP_PASSWORD` exactly as it is and change only the part in quotes.
-4. Put it online: `npx netlify-cli deploy --build --prod`
+## Why it exists
 
-Open the address it prints. If a Netlify bar at the bottom says **Private**, click **Make public**. Until then the other traveler and the booking emails can't get in. The trip password still protects your trip.
+Planning a trip together means confirmations in two inboxes, a shared map, a spreadsheet and a lot of "what time is our train?". Most travel apps fix that with a dashboard. Wayletter keeps one page you scroll through like a picture book, and leaves the days loose: a few places you'd like to see, not a schedule.
 
-Type the password, and fill in your names and dates. Send the address and password to the other traveler.
+## What it does
 
-Run step 4 again whenever the code or a setting changes.
+![Four phone screens: a city, the map, the mail page and the budget](docs/images/screens.png)
 
-## Hook up email
+- **Reads booking emails.** Forward a confirmation, or let a small Gmail script send it. Claude pulls out the flights, hotels and trains, including changes and cancellations. Nothing joins the trip until one of you says yes.
+- **Lays out the journey.** Cities, flights and trains fall into order. It points out nights without a hotel and rides nobody has booked.
+- **Keeps places on a map.** Pick a suggestion, type a name or paste a Google Maps link. Each place gets a sticker that suits it: a pencil for a stationery shop, a controller for a game cafe.
+- **Knows who's flying.** Each traveler sees their own flights. Hotels, trains and places are shared.
+- **Adds it all up.** One total in dollars, converted from yen and other currencies, with a button to split it.
 
-1. Check the site is public (see above). While it's private, emails can't reach it.
-2. Make a free [CloudMailin](https://www.cloudmailin.com) account. Under **Receive Email**, click **Create Address**.
-3. For the target, enter `https://YOUR-SITE.netlify.app/api/inbound`. For the format, choose **JSON Normalized**. Save, and CloudMailin gives you an email address.
-4. Make up a long secret: `openssl rand -hex 16`
-5. Open the address in CloudMailin, then **Authorization Settings**. Use the tool there to build the header from username `trip` and your secret as the password, and save it.
-6. Tell the app both values, then deploy again. Change only the parts in quotes:
+## The design
 
-   - `npx netlify-cli env:set INBOUND_SECRET "your secret"`
-   - `npx netlify-cli env:set TRIP_EMAIL "the address CloudMailin gave you"`
-   - `npx netlify-cli deploy --build --prod`
+No stock photos, no gradients, no blue. The look borrows from Japanese travel posters and matchbox labels: tomato red, sakura pink, marigold, cedar and plum, in flat shapes with heavy type.
 
-The Mail page now shows an address for each of you. Forward one booking to yours by hand to check that it arrives.
+Each kind of place has its own scene. A town the app has never heard of gets the one that suits its part of the country, and a city you come back to appears at night.
 
-## Find bookings in Gmail automatically
+![Nine city scenes, from Tokyo in the rain to cranes in Hokkaido](docs/images/cities.png)
 
-A small script looks through your own Gmail, old emails included, and sends booking emails to the trip. Each of you sets it up once, on a computer, in your own Google account. The Mail page has the script ready to copy, with each person's address already filled in, and the same steps.
+The 42 stickers are a few flat shapes each on a 48 by 48 grid, stored as code rather than image files.
 
-1. Open [script.google.com](https://script.google.com), signed in to the Gmail your bookings go to, and click **New project**.
-2. Delete what's in the editor and paste in your script from the Mail page.
-3. Save. (Pasting `gmail/trip-mail.gs` by hand instead? Put your own address from the Mail page at the top. It has `+a` or `+b` in it.)
-4. Next to **Run**, choose **preview** and click **Run**. Google asks for permission the first time. It warns that the app isn't verified, because it's your own script: click **Advanced**, then **Go to ...**.
-5. The log lists what would be sent. Nothing has been sent yet.
-6. If the list looks right, choose **start** and click **Run**. It sends those and checks again every hour.
+![The sticker set](docs/images/stickers.png)
 
-The permission Google asks for covers your whole mailbox. The script only searches and sends copies. Run **stop** to turn it off, and remove its access at [myaccount.google.com/connections](https://myaccount.google.com/connections).
+## How it works
 
-Booked with a company it doesn't know, or going somewhere else? Add it to `SENDERS` or `PLACES` near the top.
+```mermaid
+flowchart LR
+  A[Two Gmail inboxes] -->|booking emails| B[CloudMailin]
+  B -->|webhook| C[Netlify Function]
+  C -->|email and PDF| D[Claude API]
+  D -->|checked bookings| E[(Netlify Blobs)]
+  E <--> F[React app]
+  F --> G[OpenFreeMap and OpenStreetMap]
+```
 
-## Good to know
+A few decisions worth a look:
 
-- **Who can see it:** anyone with the address and password. Change `TRIP_PASSWORD` and deploy again to sign everyone out.
-- **Cost:** reading an email and "More ideas" use Claude through Netlify's AI credits. New Netlify accounts on the free plan include some each month. To use your own Anthropic key instead, set `ANTHROPIC_API_KEY`.
-- **What's stored:** the trip, plus the text of each forwarded email until you answer it. The bookings found stay in the log on the Mail page, so you can put them in or take them out later. Emails with no booking in them are deleted right after reading.
-- **Other services:** map pictures come from OpenFreeMap, place search from OpenStreetMap, and exchange rates from Frankfurter.
+- **Two people, one trip, no lost edits.** The app sends small changes ("move this place to Tuesday") instead of the whole trip. The server applies them to the newest copy, and tries again if the other person saved first. See [`store.ts`](netlify/lib/store.ts) and `applyOps` in [`model.ts`](shared/model.ts).
+- **AI output is treated as a guess.** Answers must match a schema, are checked again before they're stored, and wait for a person to approve them. Email text is handled as data, never as instructions. See [`email.ts`](netlify/lib/email.ts).
+- **Emails are messy.** The same booking can arrive twice, change, or be cancelled before anyone opens it. Matching handles confirmation numbers that cover several flights, and two travelers on one flight with separate tickets.
+- **The map matches the app.** Free OpenStreetMap data, restyled in the app's own colors, in [`TripMap.tsx`](src/TripMap.tsx).
+- **Art that fits any screen.** Scenes are inline SVG. On very wide windows their edges carry on to the sides, so nothing is cropped or stretched. See [`Scene.tsx`](src/Scene.tsx).
 
-## On your own computer
+**Built with** React, TypeScript, Vite, MapLibre GL, Zod, Netlify Functions and Blobs, the Claude API, and Vitest.
 
-Copy `.env.example` to `.env`, change the values, then `npm install` and `npm run dev`. Run `npm test` for the tests. Locally, reading emails and "More ideas" need an `ANTHROPIC_API_KEY`.
+## Run it
+
+```bash
+npm install
+npm run dev
+```
+
+Then open `http://localhost:5173/?demo`. Run the tests with `npm test`.
+
+To host one for your own trip, with email, follow the [setup guide](docs/SETUP.md).
 
 | Where | What |
 | --- | --- |
-| `src/` | The screens. Artwork is in `src/art.tsx` and `src/scenes/` |
-| `shared/` | What a trip is made of, and the built-in cities and stickers |
-| `gmail/` | The script the Mail page hands out |
-| `netlify/functions/` | Login, saving, email and place search |
+| [`src/`](src) | The screens, stickers and scenes |
+| [`shared/`](shared) | What a trip is made of, used by the app and the server |
+| [`netlify/`](netlify) | Sign-in, saving, email reading and place search |
+| [`gmail/`](gmail) | The script that finds bookings in Gmail |
+| [`test/`](test) | Tests for dates, email matching, cancellations and more |
