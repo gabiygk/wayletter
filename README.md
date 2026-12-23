@@ -1,4 +1,4 @@
-![Four phones showing Wayletter: your trips, a trip at night, picking places and the map](docs/images/wayletter.png)
+![Four phones showing Wayletter: your trips, a snowy trip, picking places and the map](docs/images/wayletter.png)
 
 # Wayletter
 
@@ -10,7 +10,7 @@ Pick your places, invite your people and scroll through the trip from the first 
 
 ## What it does
 
-![Four phone screens: a trip, inviting people, Osaka, and all your trips](docs/images/screens.png)
+![Four phone screens: a trip, inviting people, Sapporo, and all your trips](docs/images/screens.png)
 
 - **Starts in a minute.** A name and a sticker, no password. Pick places in the order you'll go and say how many nights.
 - **Brings people in.** Send an eight-letter code. They see the trip first, then join. Up to twelve people can plan together.
