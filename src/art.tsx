@@ -64,3 +64,5 @@ export const StickerArt = ({ art }: { art: string }) => (
 export const StickerRound = ({ art, name, size }: { art: string; name: string; size: number }) => (
   <span className="sticker" style={{ '--s': `${size}px`, rotate: tilt(name) } as CSSProperties}><StickerArt art={art} /></span>
 );
+/** The pencil for changing something. */
+export const PEN = <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21l1.200-5.200L15.500 4.500l4 4L8.200 19.800zM17 3l1.200-1.200q1-1 2 0l2 2q1 1 0 2L21 7z" fill="currentColor" /></svg>;

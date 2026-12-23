@@ -1,15 +1,17 @@
 import { useEffect, useState } from 'react';
-import { whose, type Booking, type Trip } from '../shared/model';
+import { isFor, ridersOf, ridersText, type Booking, type Person, type Trip } from '../shared/model';
 import { count, dateOf, nights, short } from './dates';
 
 const HOME = 'USD';
 export const money = (n: number, c: string, digits = 0) => { try { return new Intl.NumberFormat('en-US', { style: 'currency', currency: c, maximumFractionDigits: digits, minimumFractionDigits: 0 }).format(n); } catch { return `${c} ${Math.round(n)}`; } };
 const what = (b: Booking) => b.type === 'stay' ? `${b.to || 'Stay'}${b.end ? `, ${count(nights(dateOf(b.start), dateOf(b.end)), 'night')}` : ''}` : b.from && b.to ? `${b.from} to ${b.to}` : b.title;
 
-export function Money({ trip, openBooking }: { trip: Trip; openBooking: (b: Booking | 'new') => void }) {
-  const [each, setEach] = useState(false);
+/** Everything booked, or only your part of it: each booking split between the people on it. */
+export function Money({ trip, me, openBooking }: { trip: Trip; me: Person; openBooking: (b: Booking | 'new') => void }) {
+  const [mine, setMine] = useState(false);
+  const alone = Object.keys(trip.people).length < 2;
   const [rates, setRates] = useState<Record<string, number> | null>(null);
-  const items = [...trip.bookings].sort((a, b) => a.start.localeCompare(b.start));
+  const items = trip.bookings.filter((b) => !mine || isFor(b, me)).sort((a, b) => a.start.localeCompare(b.start));
   const foreign = items.some((b) => b.price != null && b.currency !== HOME);
 
   useEffect(() => {
@@ -17,23 +19,23 @@ export function Money({ trip, openBooking }: { trip: Trip; openBooking: (b: Book
   }, [foreign, rates]);
 
   const usd = (b: Booking) => (b.price == null ? null : b.currency === HOME ? b.price : rates?.[b.currency] ? b.price / rates[b.currency] : null);
-  const k = each ? 2 : 1;
-  const total = items.reduce((n, b) => n + (usd(b) ?? 0), 0) / k;
+  const k = (b: Booking) => (mine ? Math.max(1, ridersOf(b, trip.people).length) : 1);
+  const total = items.reduce((n, b) => n + (usd(b) ?? 0) / k(b), 0);
   const left = items.filter((b) => b.price != null && usd(b) == null && rates);
 
   return (
     <main className="money">
       <div className="receipt">
-        <h1>So far</h1>
+        <h1>{mine ? 'Your share' : 'So far'}</h1>
         <div className="total d">{money(total, HOME)}</div>
-        <button className="pill yellow" onClick={() => setEach(!each)}>{each ? 'Show for both' : 'Split it in two'}</button>
+        {!alone && <button className="pill yellow" aria-pressed={mine} onClick={() => setMine(!mine)}>{mine ? "Show everyone's" : 'Show my share'}</button>}
         <ul>
           {items.map((b) => {
             const u = usd(b);
             return (
               <li key={b.id}><button onClick={() => openBooking(b)}>
-                <span><b>{what(b)}</b><small>{[whose(b) === 'both' ? '' : trip.people[whose(b) as 'a' | 'b'], b.type !== 'stay' || b.title !== b.to ? b.title : '', short(b.start), b.currency !== HOME && b.price != null ? money(b.price / k, b.currency) : ''].filter(Boolean).join(', ')}</small></span>
-                <span className="d">{b.price == null ? '?' : u == null ? money(b.price / k, b.currency) : money(u / k, HOME)}</span>
+                <span><b>{what(b)}</b><small>{[ridersText(b, trip.people), b.type !== 'stay' || b.title !== b.to ? b.title : '', short(b.start), b.currency !== HOME && b.price != null ? money(b.price / k(b), b.currency) : ''].filter(Boolean).join(', ')}</small></span>
+                <span className="d">{b.price == null ? '?' : u == null ? money(b.price / k(b), b.currency) : money(u / k(b), HOME)}</span>
               </button></li>
             );
           })}

@@ -38,3 +38,19 @@ export async function search(q: string, near?: { lat: number; lng: number }) {
   };
   return run(!!near);
 }
+
+/** Finds where a place is, from a name or a Google Maps link. */
+export async function findPlace(q: string, near?: { lat: number; lng: number }) {
+  const url = q.match(/https?:\/\/\S+/)?.[0];
+  if (!url) return search(q, near);
+  const found = await openMapsUrl(url);
+  if (!found?.name) return null;
+  const { name, lat, lng } = found;
+  if (lat != null && lng != null) {
+    // The link already says where it is. The search only adds what kind of place it is, so it may fail.
+    const same = await search(name, { lat, lng }).catch(() => null);
+    return { name, lat, lng, kind: same?.kind ?? '' };
+  }
+  const hit = await search(name, near);
+  return { name, lat: hit?.lat ?? null, lng: hit?.lng ?? null, kind: hit?.kind ?? '' };
+}

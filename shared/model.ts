@@ -6,7 +6,8 @@ const when = z.string().regex(/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/);
 const id = z.string().min(1).max(60);
 const text = (max: number) => z.string().trim().max(max);
 
-export const Person = z.enum(['a', 'b']);
+/** Someone on the trip, by their account's id. */
+export const Person = z.string().min(1).max(40);
 export type Person = z.infer<typeof Person>;
 
 export const Stop = z.object({
@@ -41,18 +42,33 @@ export const Booking = z.object({
   currency: z.string().regex(/^[A-Z]{3}$/),
   by: Person.nullable(),
   at: Spot.optional(),
-  /** Who is on it. Left out on older bookings; ask `whose`. */
-  for: z.enum(['a', 'b', 'both']).optional(),
+  /** Who is on it: one person, several, or 'both', which means everyone. Left out on older bookings; ask `whose`. */
+  for: z.union([Person, z.array(Person).min(1).max(20)]).optional(),
 });
 export type Booking = z.infer<typeof Booking>;
-export type Whose = Person | 'both';
+/** 'both' is everyone on the trip, however many that is. */
+export type Whose = Person | 'both' | Person[];
 
-/** Hotels and trains are for both of you. A flight belongs to whoever's email it came from, unless it says otherwise. */
+/** Hotels and trains are for everyone. A flight belongs to whoever's email it came from, unless it says otherwise. */
 export const whose = (b: Booking): Whose =>
   b.for ?? (b.type !== 'flight' || /\b(2|two) (adults|passengers|travell?ers|people|seats)\b/i.test(b.details) ? 'both' : b.by ?? 'both');
-export const isFor = (b: Booking, p: Person) => whose(b) === 'both' || whose(b) === p;
-/** One is only yours and the other only theirs. */
-const apart = (a: Booking, b: Booking) => whose(a) !== 'both' && whose(b) !== 'both' && whose(a) !== whose(b);
+const listed = (b: Booking): Person[] | null => { const w = whose(b); return w === 'both' ? null : Array.isArray(w) ? w : [w]; };
+export const isFor = (b: Booking, p: Person) => listed(b)?.includes(p) ?? true;
+/** The people on a booking, leaving out anyone who has left the trip. */
+export const ridersOf = (b: Booking, people: Trip['people']): Person[] => listed(b)?.filter((p) => p in people) ?? Object.keys(people);
+/** Names to put on a booking, or nothing when it's for everyone. */
+export const ridersText = (b: Booking, people: Trip['people']): string => {
+  const on = ridersOf(b, people);
+  return on.length === Object.keys(people).length ? '' : on.map((p) => people[p]).join(' and ');
+};
+/** Nobody is on both of them. */
+const apart = (a: Booking, b: Booking) => { const [x, y] = [listed(a), listed(b)]; return !!x && !!y && !x.some((p) => y.includes(p)); };
+const together = (a: Booking, b: Booking): Whose => {
+  const [x, y] = [listed(a), listed(b)];
+  if (!x || !y) return 'both';
+  const all = [...new Set([...x, ...y])].sort();
+  return all.length === 1 ? all[0] : all;
+};
 
 export const Place = z.object({
   id,
@@ -68,29 +84,67 @@ export const Place = z.object({
 });
 export type Place = z.infer<typeof Place>;
 
+/** One line on a sticky note: something to buy, eat or remember. Lines without a `page` are on the city's first note, whose id is the city's own. */
+export const Note = z.object({ id, stop: id, page: id.optional(), text: text(300).min(1), done: z.boolean() });
+export type Note = z.infer<typeof Note>;
+export const pageOf = (n: Note) => n.page ?? n.stop;
+
+/** A sticky note on a city. Each city can have several, like a wish list each. */
+export const Page = z.object({
+  id, stop: id, title: text(60),
+  /** A list to tick off, unless it says it's for writing on. */
+  kind: z.enum(['list', 'text']).optional(),
+  body: text(10000).optional(),
+});
+export type Page = z.infer<typeof Page>;
+
+/** How a trip looks. The colors and pictures are in src/looks.ts. */
+export const LOOKS = ['blossom', 'neon', 'snow', 'wave', 'maple', 'ramen'] as const;
+export const LookId = z.enum(LOOKS);
+export type LookId = z.infer<typeof LookId>;
+
 export const Trip = z.object({
   title: text(60),
-  people: z.object({ a: text(30), b: text(30) }),
+  /** Names by id. The server fills this in from who has joined. */
+  people: z.record(Person, text(30)),
+  look: LookId.optional(),
   ready: z.boolean(),
   stops: z.array(Stop).max(40),
   bookings: z.array(Booking).max(200),
   places: z.array(Place).max(500),
+  /** Left out on trips saved before notes existed. */
+  notes: z.array(Note).optional(),
+  pages: z.array(Page).optional(),
 });
 export type Trip = z.infer<typeof Trip>;
 
-export const emptyTrip = (): Trip => ({ title: 'Japan', people: { a: '', b: '' }, ready: false, stops: [], bookings: [], places: [] });
+export const emptyTrip = (): Trip => ({ title: 'Japan', people: {}, ready: false, stops: [], bookings: [], places: [] });
 
 /** Edits are sent as small steps, so two people editing at once don't wipe out each other's changes. */
 export const Op = z.discriminatedUnion('op', [
-  z.object({ op: z.literal('trip'), title: text(60).min(1), people: z.object({ a: text(30).min(1), b: text(30).min(1) }) }),
+  z.object({ op: z.literal('trip'), title: text(60).min(1) }),
+  z.object({ op: z.literal('look'), look: LookId }),
   z.object({ op: z.literal('stop'), item: Stop }),
   z.object({ op: z.literal('booking'), item: Booking }),
   z.object({ op: z.literal('place'), item: Place }),
+  z.object({ op: z.literal('note'), item: Note }),
+  z.object({ op: z.literal('page'), item: Page }),
+  z.object({ op: z.literal('write'), id, body: text(10000) }),
   z.object({ op: z.literal('spot'), id, at: Spot }),
-  z.object({ op: z.literal('remove'), list: z.enum(['stops', 'bookings', 'places']), id }),
+  z.object({ op: z.literal('remove'), list: z.enum(['stops', 'bookings', 'places', 'notes', 'pages']), id }),
 ]);
 export type Op = z.infer<typeof Op>;
 export const Ops = z.array(Op).min(1).max(60);
+
+export type Sheet = Page & { lines: Note[] };
+/** A city's sticky notes. Lines with no note of their own still show, so nothing anyone wrote can go missing. */
+export function sheetsOf(trip: Trip, stop: Stop): Sheet[] {
+  const lines = (trip.notes ?? []).filter((n) => n.stop === stop.id);
+  const pages = (trip.pages ?? []).filter((p) => p.stop === stop.id);
+  const loose = [...new Set(lines.map(pageOf))].filter((x) => !pages.some((p) => p.id === x)).map((x) => ({ id: x, stop: stop.id, title: `Notes for ${stop.city}`.slice(0, 60) }));
+  const first = (p: Page) => (p.id === stop.id ? 0 : 1);
+  return [...loose, ...pages].sort((a, b) => first(a) - first(b)).map((p) => ({ ...p, lines: lines.filter((n) => pageOf(n) === p.id) }));
+}
 
 const put = <T extends { id: string }>(list: T[], item: T) =>
   list.some((x) => x.id === item.id) ? list.map((x) => (x.id === item.id ? item : x)) : [...list, item];
@@ -98,12 +152,24 @@ const put = <T extends { id: string }>(list: T[], item: T) =>
 export function applyOps(trip: Trip, ops: Op[]): Trip {
   return ops.reduce((t, o): Trip => {
     switch (o.op) {
-      case 'trip': return { ...t, title: o.title, people: o.people, ready: true };
+      case 'trip': return { ...t, title: o.title, ready: true };
+      case 'look': return { ...t, look: o.look };
       case 'stop': return { ...t, stops: put(t.stops, o.item).sort((a, b) => a.start.localeCompare(b.start)) };
       case 'booking': return { ...t, bookings: put(t.bookings, o.item) };
       case 'spot': return { ...t, bookings: t.bookings.map((b) => (b.id === o.id ? { ...b, at: o.at } : b)) };
       case 'place': return { ...t, places: put(t.places, o.item) };
-      case 'remove': return { ...t, [o.list]: (t[o.list] as { id: string }[]).filter((x) => x.id !== o.id) };
+      case 'note': return { ...t, notes: put(t.notes ?? [], o.item) };
+      // Renaming a note sends only its name, so it can't undo what someone else is writing on it.
+      case 'page': return { ...t, pages: put(t.pages ?? [], { ...t.pages?.find((p) => p.id === o.item.id), ...o.item }) };
+      case 'write': return { ...t, pages: (t.pages ?? []).map((p) => (p.id === o.id ? { ...p, body: o.body } : p)) };
+      case 'remove': return {
+        ...t, [o.list]: ((t[o.list] ?? []) as { id: string }[]).filter((x) => x.id !== o.id),
+        // A city's notes go with it.
+        ...(o.list === 'stops' && t.notes && { notes: t.notes.filter((n) => n.stop !== o.id) }),
+        ...(o.list === 'stops' && t.pages && { pages: t.pages.filter((p) => p.stop !== o.id) }),
+        // And a note's lines go with the note.
+        ...(o.list === 'pages' && t.notes && { notes: t.notes.filter((n) => pageOf(n) !== o.id) }),
+      };
     }
   }, trip);
 }
@@ -219,13 +285,16 @@ export function mailLog(trip: Trip, mail: MailItem[]): LogRow[] {
 export function nothingNew(trip: Trip, found: FoundBooking[]): boolean {
   return found.length > 0 && found.every((b) => {
     const old = !b.cancelled && findExisting(trip, b);
-    return !!old && old.start === b.start && (!b.end || b.end === old.end) && (b.price == null || b.price === old.price) && (b.type === 'stay' || !b.details || b.details === old.details) && whose(mergeBooking(old, b)) === whose(old);
+    return !!old && old.start === b.start && (!b.end || b.end === old.end) && (b.price == null || b.price === old.price) && (b.type === 'stay' || !b.details || b.details === old.details) && String(together(old, b)) === String(whose(old));
   });
 }
 
+/** Two hops on one ticket, like Newark to Chicago and Chicago to Tokyo. They share a confirmation number and often a day, but they leave from different places. */
+const otherHop = (a: Booking, b: Booking) => a.type !== 'stay' && !!a.from && !!b.from && !sameText(a.from, b.from) && !(/\d/.test(a.title) && sameText(a.title, b.title));
+
 /** The booking already in the trip that a new email is about, if any. */
 export function findExisting(trip: Pick<Trip, 'bookings'>, b: Booking): Booking | undefined {
-  const same = trip.bookings.filter((x) => x.type === b.type);
+  const same = trip.bookings.filter((x) => x.type === b.type && !otherHop(x, b));
   return same.find((x) => b.ref && x.ref.toLowerCase() === b.ref.toLowerCase() && x.from === b.from && x.to === b.to)
     ?? same.find((x) => b.ref && x.ref.toLowerCase() === b.ref.toLowerCase() && x.start.slice(0, 10) === b.start.slice(0, 10))
     // You can both be on the same flight with tickets of your own.
@@ -236,7 +305,7 @@ export function findExisting(trip: Pick<Trip, 'bookings'>, b: Booking): Booking 
 export function mergeBooking(old: Booking, b: Booking): Booking {
   return {
     ...old, ...b, id: old.id, by: old.by ?? b.by,
-    ...(b.type === 'flight' && { for: whose(old) === whose(b) ? whose(old) : 'both' as const }),
+    ...(b.type === 'flight' && { for: together(old, b) }),
     end: b.end ?? old.end, details: b.details || old.details, address: b.address || old.address, ref: b.ref || old.ref,
     price: b.price ?? old.price, currency: b.price == null ? old.currency : b.currency,
   };

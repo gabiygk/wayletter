@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { cityOf, IDEAS, sceneOf, shuffled, stickerFor, type Idea, type Scene } from '../shared/catalog';
 import type { Booking, Op, Person, Place, Trip } from '../shared/model';
-import { call, findHotel, findPlace, hotelKey, uid } from './api';
+import { findHotel, findPlace, hotelKey, uid } from './api';
 import { artOf, StickerRound } from './art';
-import { dayNum, longDay, month, short, weekday } from './dates';
+import { dayNum, longDay, short, weekday } from './dates';
 import { TripMap, type Pin } from './TripMap';
 import { hotelsOn, tripDays, type Day } from './timeline';
 
@@ -11,13 +11,12 @@ type Props = { trip: Trip; me: Person; edit: (ops: Op[]) => Promise<boolean>; st
 const keyOf = (d: Day) => d.date ?? `any:${d.city}`;
 const sameCity = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
 /** Day buttons and the map take their color from the city's picture. */
-const TONE: Record<Scene, string> = { city: 'red', festival: 'red', mountain: 'cedar', snow: 'cedar', temple: 'wine', lake: 'wine', coast: 'plum', harbor: 'plum' };
-const GREEN: Scene[] = ['mountain', 'snow', 'lake', 'coast'];
+const TONE: Record<Scene, string> = { city: 'red', festival: 'red', mountain: 'cedar', snow: 'cedar', temple: 'wine', lake: 'wine', coast: 'plum', harbor: 'plum', canal: 'wine', deer: 'cedar', gate: 'red', castle: 'plum', village: 'plum', onsen: 'wine', island: 'cedar', volcano: 'plum', park: 'plum', pine: 'cedar' };
+const GREEN: Scene[] = ['mountain', 'snow', 'lake', 'coast', 'deer', 'gate', 'village', 'island', 'volcano', 'pine'];
 
 const directions = (q: string) => `https://www.google.com/maps/search/?${new URLSearchParams({ api: '1', query: q })}`;
 /** A hotel's spot, unless the hotel has changed since it was looked up. */
 const spotOf = (b: Booking) => (b.at?.q === hotelKey(b) ? b.at : undefined);
-const remembered = new Map<string, Idea[]>();
 
 export default function Places({ trip, me, edit, startAt, openSettings }: Props) {
   const days = useMemo(() => tripDays(trip.stops), [trip.stops]);
@@ -30,11 +29,10 @@ export default function Places({ trip, me, edit, startAt, openSettings }: Props)
   const [draft, setDraft] = useState('');
   const [busy, setBusy] = useState('');
   const [note, setNote] = useState('');
-  const [, refresh] = useState(0);
 
   const day = days.find((d) => keyOf(d) === dayKey) ?? days[0];
   const hotels = hotelsOn(trip, day?.date ?? null);
-  // Find each hotel once. Its spot is saved with the booking, for both of you.
+  // Find each hotel once. Its spot is saved with the booking, for everyone.
   const asked = useRef(new Set<string>());
   const lost = hotels.filter((h) => !spotOf(h)).map((h) => h.id + hotelKey(h)).join();
   useEffect(() => {
@@ -53,7 +51,7 @@ export default function Places({ trip, me, edit, startAt, openSettings }: Props)
   const center = stop?.lat != null && stop.lng != null ? { lat: stop.lat, lng: stop.lng } : known ? { lat: known.lat, lng: known.lng } : null;
   const here = trip.places.filter((p) => p.day === day.date && (day.date ? true : sameCity(p.city, day.city)));
   const taken = new Set(trip.places.map((p) => p.name.toLowerCase()));
-  const ideas = [...(known ? IDEAS[known.name] ?? [] : []), ...(remembered.get(day.city) ?? [])].filter((i) => !taken.has(i.name.toLowerCase()));
+  const ideas = (known ? IDEAS[known.name] ?? [] : []).filter((i) => !taken.has(i.name.toLowerCase()));
   const pins: Pin[] = [
     ...hotels.flatMap((h) => { const at = spotOf(h); return at ? [{ id: h.id, name: h.title, art: 'bed', lat: at.lat, lng: at.lng, saved: true, home: true }] : []; }),
     ...ideas.flatMap((i) => (i.lat != null && i.lng != null ? [{ id: `idea:${i.name}`, name: i.name, art: i.art, lat: i.lat, lng: i.lng, saved: false }] : [])),
@@ -92,17 +90,6 @@ export default function Places({ trip, me, edit, startAt, openSettings }: Props)
     edit([{ op: 'place', item }]);
     setDraft(''); setHot(item.id);
     setNote(f?.lat == null ? `${name} is on the list, but I couldn't find it on the map. A Google Maps link works better.` : '');
-  };
-
-  const more = async () => {
-    setBusy('ideas'); setNote('');
-    try {
-      const { ideas: got } = await call<{ ideas: Omit<Idea, 'lat' | 'lng'>[] }>('ideas', { city: day.city, month: month(day.date ?? trip.stops[0].start), have: [...ideas.map((i) => i.name), ...trip.places.map((p) => p.name)].slice(0, 80) });
-      const old = remembered.get(day.city) ?? [];
-      remembered.set(day.city, [...old, ...got.filter((g) => ![...ideas, ...old].some((i) => i.name.toLowerCase() === g.name.toLowerCase())).map((g) => ({ ...g, lat: null, lng: null }))]);
-      refresh((n) => n + 1);
-    } catch { setNote('No new ideas right now. Try again in a minute.'); }
-    setBusy('');
   };
 
   return (
@@ -151,7 +138,7 @@ export default function Places({ trip, me, edit, startAt, openSettings }: Props)
           <p role="status" className="note">{note}</p>
         </section>
         <section className="pad under">
-          <h2 className="sheet-title">Stickers for {day.city}</h2>
+          {ideas.length > 0 && <h2 className="sheet-title">Stickers for {day.city}</h2>}
           <div className="sheet">
             {ideas.map((i) => (
               <button key={i.name} disabled={busy === i.name} onClick={() => stick(i)} style={{ opacity: busy === i.name ? 0.5 : 1 } as CSSProperties}>
@@ -159,7 +146,6 @@ export default function Places({ trip, me, edit, startAt, openSettings }: Props)
               </button>
             ))}
           </div>
-          <button className="pill yellow more" disabled={busy === 'ideas'} onClick={more}>{busy === 'ideas' ? 'Thinking...' : 'More ideas'}</button>
         </section>
       </div>
     </main>

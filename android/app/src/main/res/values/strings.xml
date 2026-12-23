@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Wayletter</string>
+    <string name="title_activity_main">Wayletter</string>
+    <string name="package_name">com.wayletter.app</string>
+    <string name="custom_url_scheme">com.wayletter.app</string>
+</resources>

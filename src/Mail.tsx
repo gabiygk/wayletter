@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { cityOf } from '../shared/catalog';
-import { cancelledLater, cancels, findExisting, mailLog, mergeBooking, NO_DATE, whose, type LogRow, type FoundBooking, type MailItem, type Op, type Person, type Stop, type Trip } from '../shared/model';
+import { cancelledLater, cancels, findExisting, mailLog, mergeBooking, NO_DATE, ridersText, type LogRow, type FoundBooking, type MailItem, type Op, type Person, type Stop, type Trip } from '../shared/model';
 import { findPlace, uid, type Store } from './api';
 import { dateOf, monthDay, short, timeOf } from './dates';
 import { money } from './Money';
@@ -76,7 +76,7 @@ export function MailScreen({ trip, mail, address, me, store }: { trip: Trip; mai
   return (
     <main className="wrap mail">
       <h1>Mail call</h1>
-      <p className="lead">Booking emails from both of you end up here. Nothing joins the trip until one of you says yes, and you can change your mind below.</p>
+      <p className="lead">Booking emails from everyone end up here. Nothing joins the trip until one of you says yes, and you can change your mind below.</p>
       <div className="letters">
         {waiting.map((m) => <MailCard key={m.id} item={m} mail={mail} trip={trip} store={store} />)}
         {!waiting.length && <p className="big">No new mail. Go look at stickers.</p>}
@@ -88,10 +88,10 @@ export function MailScreen({ trip, mail, address, me, store }: { trip: Trip; mai
       <h2>Where to send bookings</h2>
       {address ? (
         <>
-          <div className="addresses">{(['a', 'b'] as const).map((p) => <Copy key={p} label={`${trip.people[p]} forwards to`} text={address.replace('@', `+${p}@`)} />)}</div>
+          <div className="addresses">{Object.keys(trip.people).map((p) => <Copy key={p} label={`${trip.people[p]} forwards to`} text={address.replace('@', `+${p}@`)} />)}</div>
           <h2>Let your Gmail do it</h2>
           <p>This little script finds the bookings already in your Gmail, sends them here, and checks again every hour. Each of you sets it up once, on a computer.</p>
-          <div className="row who" role="group" aria-label="Whose Gmail">{(['a', 'b'] as const).map((p) => <button key={p} className={`pill ${p === owner ? 'ink' : 'plain'}`} aria-pressed={p === owner} onClick={() => setOwner(p)}>{trip.people[p]}'s script</button>)}</div>
+          <div className="row who" role="group" aria-label="Whose Gmail">{Object.keys(trip.people).map((p) => <button key={p} className={`pill ${p === owner ? 'ink' : 'plain'}`} aria-pressed={p === owner} onClick={() => setOwner(p)}>{trip.people[p]}'s script</button>)}</div>
           <ol>
             <li>Open <a href="https://script.google.com/home/projects/create" target="_blank" rel="noreferrer">a new Google script</a>, signed in to {trip.people[owner]}'s Gmail. Delete what's in it.</li>
             <li>Copy this, paste it in and save. {trip.people[owner]}'s address is already filled in.<Copy key={owner} label={`${trip.people[owner]}'s script`} text={scriptFor(address, owner)} say="Ready to paste" />
@@ -112,8 +112,7 @@ function Row({ row: { booking: b, inTrip, cancelled }, trip, store }: { row: Log
     await store.edit(inTrip ? [{ op: 'remove', list: 'bookings', id: inTrip.id }] : await acceptOps(trip, [{ ...b, cancelled: false }]));
     setBusy(false);
   };
-  const who = whose(inTrip ?? b);
-  const facts = [who !== 'both' && trip.people[who], b.end && dateOf(b.end) !== dateOf(b.start) && b.type === 'stay' ? `${monthDay(b.start)} to ${monthDay(b.end)}` : `${monthDay(b.start)} ${timeOf(b.start)}`.trim(),
+  const facts = [ridersText(b, trip.people), b.end && dateOf(b.end) !== dateOf(b.start) && b.type === 'stay' ? `${monthDay(b.start)} to ${monthDay(b.end)}` : `${monthDay(b.start)} ${timeOf(b.start)}`.trim(),
     b.type === 'stay' ? b.to : b.from && b.to && `${b.from} to ${b.to}`, b.price != null && money(b.price, b.currency)].filter(Boolean).join(', ');
   return (
     <li className={inTrip ? 'in' : ''}>

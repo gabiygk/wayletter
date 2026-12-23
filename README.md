@@ -1,36 +1,41 @@
-![Wayletter on a laptop and two phones](docs/images/wayletter.png)
+![Four phones showing Wayletter: your trips, a trip at night, picking places and the map](docs/images/wayletter.png)
 
 # Wayletter
 
-**A trip planner for two that reads your booking emails and turns them into an illustrated journey.**
+**A trip planner for Japan that looks like a picture book. Plan alone or with everyone who's coming.**
 
-Flights, hotels and trains arrive from both travelers' inboxes. Places to visit become stickers on a map. Each stop opens with an illustrated scene. It's in use for a real trip to Japan.
+Pick your places, invite your people and scroll through the trip from the first flight to the last. It started as a planner for one real trip for two, and is now becoming an iPhone app.
 
-### [Try the live demo](https://wayletter.netlify.app/?demo)
-
-No sign-up. The demo trip is made up, and nothing you change is saved.
-
-## Why it exists
-
-Planning a trip together means confirmations in two inboxes, a shared map, a spreadsheet and a lot of "what time is our train?". Most travel apps fix that with a dashboard. Wayletter keeps one page you scroll through like a picture book, and leaves the days loose: a few places you'd like to see, not a schedule.
+> **Where it stands:** the app runs on the iPhone simulator and in a browser on your own computer. It isn't in the App Store yet. The [online demo](https://wayletter.netlify.app/?demo) is the earlier version for two.
 
 ## What it does
 
-![Four phone screens: a city, the map, the mail page and the budget](docs/images/screens.png)
+![Four phone screens: a trip, inviting people, Osaka, and all your trips](docs/images/screens.png)
 
-- **Reads booking emails.** Forward a confirmation, or let a small Gmail script send it. Claude pulls out the flights, hotels and trains, including changes and cancellations. Nothing joins the trip until one of you says yes.
-- **Lays out the journey.** Cities, flights and trains fall into order. It points out nights without a hotel and rides nobody has booked.
-- **Keeps places on a map.** Pick a suggestion, type a name or paste a Google Maps link. Each place gets a sticker that suits it: a pencil for a stationery shop, a controller for a game cafe.
-- **Knows who's flying.** Each traveler sees their own flights. Hotels, trains and places are shared.
-- **Adds it all up.** One total in dollars, converted from yen and other currencies, with a button to split it.
+- **Starts in a minute.** A name and a sticker, no password. Pick places in the order you'll go and say how many nights.
+- **Brings people in.** Send an eight-letter code. They see the trip first, then join. Up to twelve people can plan together.
+- **Holds all your trips.** Tap one to switch. Finished trips move to "Been there".
+- **Finds the holes.** It points out nights without a hotel and rides nobody has booked, and knows Okinawa needs a flight, not a train.
+- **Puts places on a map.** Pick a suggestion, type a name or paste a Google Maps link. Each one becomes a sticker.
+- **Splits the cost.** Enter prices in any of 15 currencies, then see the whole trip or only your share in dollars.
+- **Watches the news.** Around your travel dates it shows earthquake and tsunami news from Japan's weather agency.
+- **Lets you leave.** Delete your account from the app. It first tells you which trips go and which stay for the others.
 
-## The design
+Reading booking emails works in the earlier version and is on its way here. For now it only shows in the example trip.
 
-No stock photos, no gradients, no blue. The look borrows from Japanese travel posters and matchbox labels: tomato red, sakura pink, marigold, cedar and plum, in flat shapes with heavy type.
+## Six looks
 
-Each kind of place has its own scene. A town the app has never heard of gets the one that suits its part of the country, and a city you come back to appears at night.
+Everyone on a trip shares its look. It changes the picture, the tabs and the last few words under the title.
 
-![Nine city scenes, from Tokyo in the rain to cranes in Hokkaido](docs/images/cities.png)
+![The six looks: Blossom, Neon night, Snow day, Big wave, Maple and Hungry](docs/images/looks.png)
+
+## Sixty places
+
+The first ones you see are the ones visitors go to most. The rest are sorted by region. Eighteen scenes cover them all, and a town the app has never heard of gets the one that suits its part of the country.
+
+![Nine places, from Osaka to Chiba](docs/images/cities.png)
+
+The look borrows from Japanese travel posters and matchbox labels: flat shapes, strong colors, heavy type. No stock photos and no gradients.
 
 The 42 stickers are a few flat shapes each on a 48 by 48 grid, stored as code rather than image files.
 
@@ -40,39 +45,58 @@ The 42 stickers are a few flat shapes each on a 48 by 48 grid, stored as code ra
 
 ```mermaid
 flowchart LR
-  A[Two Gmail inboxes] -->|booking emails| B[CloudMailin]
-  B -->|webhook| C[Netlify Function]
-  C -->|email and PDF| D[Claude API]
-  D -->|checked bookings| E[(Netlify Blobs)]
-  E <--> F[React app]
-  F --> G[OpenFreeMap and OpenStreetMap]
+  A[iPhone app] --> C[One server function]
+  B[Browser] --> C
+  C <--> D[(Trips and people)]
+  C --> E[OpenStreetMap search]
+  C --> F[Japan Meteorological Agency]
 ```
 
-A few decisions worth a look:
+- **No lost edits.** The app sends small changes ("move this place to Tuesday"), not the whole trip. The server applies them to the newest copy and tries again if someone else saved first. See `applyOps` in [`model.ts`](shared/model.ts).
+- **One place for the rules.** Who can see, change, invite, remove and delete is all in [`cloud.ts`](netlify/lib/cloud.ts). Storage sits behind a three-function layer in [`shelf.ts`](netlify/lib/shelf.ts), so it can move to another service.
+- **Keys, not passwords.** Each phone holds a secret key and the server keeps only its fingerprint. Real sign in comes next, because today a lost phone means a lost account.
+- **Works offline.** Trips open from a copy on the phone, then update.
+- **Art that fits any screen.** Scenes are inline SVG that carry on to the sides on wide windows. See [`Scene.tsx`](src/Scene.tsx).
 
-- **Two people, one trip, no lost edits.** The app sends small changes ("move this place to Tuesday") instead of the whole trip. The server applies them to the newest copy, and tries again if the other person saved first. See [`store.ts`](netlify/lib/store.ts) and `applyOps` in [`model.ts`](shared/model.ts).
-- **AI output is treated as a guess.** Answers must match a schema, are checked again before they're stored, and wait for a person to approve them. Email text is handled as data, never as instructions. See [`email.ts`](netlify/lib/email.ts).
-- **Emails are messy.** The same booking can arrive twice, change, or be cancelled before anyone opens it. Matching handles confirmation numbers that cover several flights, and two travelers on one flight with separate tickets.
-- **The map matches the app.** Free OpenStreetMap data, restyled in the app's own colors, in [`TripMap.tsx`](src/TripMap.tsx).
-- **Art that fits any screen.** Scenes are inline SVG. On very wide windows their edges carry on to the sides, so nothing is cropped or stretched. See [`Scene.tsx`](src/Scene.tsx).
-
-**Built with** React, TypeScript, Vite, MapLibre GL, Zod, Netlify Functions and Blobs, the Claude API, and Vitest.
+**Built with** React, TypeScript, Vite, Capacitor, MapLibre GL, Zod, Netlify Functions and Blobs, and Vitest.
 
 ## Run it
+
+You need [Node](https://nodejs.org) 22 or newer.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Then open `http://localhost:5173/?demo`. Run the tests with `npm test`.
+Open the address it prints. Trips are saved on your computer. Run the tests with `npm test`.
 
-To host one for your own trip, with email, follow the [setup guide](docs/SETUP.md).
+**On a simulated iPhone** (needs Xcode):
+
+```bash
+npm run dev -- --port 5175
+```
+
+Then, in a second window:
+
+```bash
+npm run app:try && npx cap open ios
+```
+
+Press the play button in Xcode.
 
 | Where | What |
 | --- | --- |
 | [`src/`](src) | The screens, stickers and scenes |
-| [`shared/`](shared) | What a trip is made of, used by the app and the server |
-| [`netlify/`](netlify) | Sign-in, saving, email reading and place search |
-| [`gmail/`](gmail) | The script that finds bookings in Gmail |
-| [`test/`](test) | Tests for dates, email matching, cancellations and more |
+| [`shared/`](shared) | Trips, people and places, used by the app and the server |
+| [`netlify/`](netlify) | The server |
+| [`ios/`](ios), [`android/`](android) | The phone apps around the screens |
+| [`test/`](test) | Tests for invites, deleting, dates, costs and more |
+
+## What's next
+
+Real sign in, a server online, forwarding booking emails, then TestFlight. The full list is in the [app plan](docs/APP_PLAN.md).
+
+## The earlier version
+
+[`docs/SETUP.md`](docs/SETUP.md) explains how to host the first Wayletter: one trip for two, a shared password, and booking emails read by Claude. Its code is in [the version before the app](https://github.com/gabiygk/wayletter/tree/208dc67).

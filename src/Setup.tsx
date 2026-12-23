@@ -1,18 +1,18 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { CITIES, cityOf } from '../shared/catalog';
-import type { Op, Person, Stop, Trip } from '../shared/model';
+import type { Op, Stop, Trip } from '../shared/model';
 import { findPlace, uid } from './api';
+import { Picker } from './Picker';
 import { swapStops } from './timeline';
 
 type Draft = { id: string; city: string; start: string; end: string };
 
 /** First visit, and later "Change cities or dates". */
-export function Setup({ trip, edit, done }: { trip: Trip; edit: (ops: Op[]) => Promise<boolean>; done: (me?: Person) => void }) {
+export function Setup({ trip, edit, done }: { trip: Trip; edit: (ops: Op[]) => Promise<boolean>; done: () => void }) {
   const first = !trip.ready;
   const [title, setTitle] = useState(trip.title);
-  const [a, setA] = useState(trip.people.a);
-  const [b, setB] = useState(trip.people.b);
-  const [stops, setStops] = useState<Draft[]>(trip.stops.length ? trip.stops : [{ id: uid(), city: 'Tokyo', start: '', end: '' }, { id: uid(), city: 'Nagano', start: '', end: '' }]);
+  const [adding, setAdding] = useState(false);
+  const [stops, setStops] = useState<Draft[]>(trip.stops.length ? trip.stops : [{ id: uid(), city: 'Tokyo', start: '', end: '' }]);
   const [msg, setMsg] = useState('');
   const [busy, setBusy] = useState(false);
   const set = (i: number, x: Partial<Draft>) => setStops(stops.map((s, n) => {
@@ -43,7 +43,7 @@ export function Setup({ trip, edit, done }: { trip: Trip; edit: (ops: Op[]) => P
     if (full.some((s) => s.end < s.start)) return setMsg('One city ends before it starts.');
     if (stops.some((s) => (s.start || s.end) && !full.includes(s))) return setMsg('Each city needs a name and both dates. Or clear its dates to skip it.');
     setBusy(true);
-    const ops: Op[] = [{ op: 'trip', title: title.trim(), people: { a: a.trim(), b: b.trim() } }];
+    const ops: Op[] = [{ op: 'trip', title: title.trim() }];
     for (const s of full) {
       const old = trip.stops.find((x) => x.id === s.id);
       const city = s.city.trim();
@@ -54,7 +54,7 @@ export function Setup({ trip, edit, done }: { trip: Trip; edit: (ops: Op[]) => P
     for (const old of trip.stops) if (!full.some((s) => s.id === old.id)) ops.push({ op: 'remove', list: 'stops', id: old.id });
     const ok = await edit(ops);
     setBusy(false);
-    if (ok) done(first ? 'a' : undefined); else setMsg("That didn't save. Try again.");
+    if (ok) done(); else setMsg("That didn't save. Try again.");
   };
 
   return (
@@ -62,12 +62,8 @@ export function Setup({ trip, edit, done }: { trip: Trip; edit: (ops: Op[]) => P
       <form className="form" onSubmit={(e) => { e.preventDefault(); save(); }}>
         <h1>{first ? "Let's pack" : 'Change of plan'}</h1>
         <label>Call the trip<input id="s-title" required maxLength={60} value={title} onChange={(e) => setTitle(e.target.value)} /></label>
-        <div className="two">
-          <label>{first ? "Your name" : "One of you"}<input id="s-a" required maxLength={30} value={a} onChange={(e) => setA(e.target.value)} /></label>
-          <label>{first ? "And the other traveler" : "The other one"}<input id="s-b" required maxLength={30} value={b} onChange={(e) => setB(e.target.value)} /></label>
-        </div>
         <h2>Where and when</h2>
-        {first && <p>Not sure yet? Leave the dates empty. Hotel emails add their city for you.</p>}
+        {first && <p>Not sure yet? Leave the dates empty. You can add them later.</p>}
         <datalist id="cities">{CITIES.map((c) => <option key={c.name} value={c.name} />)}</datalist>
         {stops.map((s, i) => (
           <fieldset key={s.id} id={`stop-${s.id}`}>
@@ -81,7 +77,9 @@ export function Setup({ trip, edit, done }: { trip: Trip; edit: (ops: Op[]) => P
               </span>}</div>
           </fieldset>
         ))}
-        <button type="button" className="pill yellow" onClick={() => setStops([...stops, { id: uid(), city: '', start: stops.at(-1)?.end ?? '', end: '' }])}>Add a city</button>
+        {adding
+          ? <><h2>Add a city</h2><Picker chosen={[]} pick={(city) => { setStops([...stops, { id: uid(), city, start: stops.at(-1)?.end ?? '', end: '' }]); setAdding(false); }} /><button type="button" className="link" onClick={() => setAdding(false)}>Never mind</button></>
+          : <button type="button" className="pill yellow" onClick={() => setAdding(true)}>Add a city</button>}
         {msg && <p role="alert">{msg}</p>}
         <div className="row"><button className="pill red" disabled={busy}>{busy ? 'Saving...' : first ? 'Off we go' : 'Save'}</button>{!first && <button type="button" className="link" onClick={() => done()}>Never mind</button>}</div>
       </form>

@@ -10,8 +10,11 @@ if (!process.env.NETLIFY && existsSync('.env')) process.loadEnvFile('.env');
 const script = readFileSync('gmail/trip-mail.gs', 'utf8').replace(/(MY_TRIP_ADDRESS = ')[^']*/, '$1');
 
 export default defineConfig(({ mode }) => ({
-  plugins: mode === 'test' ? [] : [react(), netlify({ edgeFunctions: { enabled: false }, aiGateway: { enabled: false }, environmentVariables: { enabled: false } })],
+  // The phone app only carries the screens. The server part stays on the web.
+  plugins: mode === 'test' ? [] : mode === 'app' ? [react()] : [react(), netlify({ edgeFunctions: { enabled: false }, aiGateway: { enabled: false }, environmentVariables: { enabled: false } })],
   define: { __GMAIL_SCRIPT__: JSON.stringify(script) },
+  // Lets the app on a simulated phone talk to the server on this computer.
+  server: { cors: { origin: /^(capacitor:\/\/localhost|https?:\/\/localhost(:\d+)?)$/ }, watch: { ignored: ['**/dist-app/**', '**/ios/**', '**/android/**'] } },
   worker: { format: 'es' as const },
-  build: { chunkSizeWarningLimit: 1200 },
+  build: { chunkSizeWarningLimit: 1200, outDir: mode === 'app' ? 'dist-app' : 'dist' },
 }));

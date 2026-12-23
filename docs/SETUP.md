@@ -1,5 +1,7 @@
 # Set up your own Wayletter
 
+This guide is for the earlier version: one trip for two with a shared password. Get [that version of the code](https://github.com/gabiygk/wayletter/tree/208dc67) first. The app in this folder doesn't use these steps.
+
 ## Put it online
 
 You need a free [Netlify](https://www.netlify.com) account. Dragging the folder onto Netlify won't work, because the app has a server part. Run these in this folder instead:
@@ -45,12 +47,22 @@ The permission Google asks for covers your whole mailbox. The script only search
 
 Booked with a company it doesn't know, or going somewhere else? Add it to `SENDERS` or `PLACES` near the top.
 
+## Gates and terminals on the day you fly
+
+Optional. Without it everything else still works, earthquake and tsunami news included.
+
+1. Make a [RapidAPI](https://rapidapi.com) account and subscribe to **AeroDataBox**. The free plan covers personal use.
+2. Tell the app your key, then deploy again: `npx netlify-cli env:set FLIGHT_API_KEY "your key"`
+3. Each flight needs its number in the name, like `United UA837`.
+
+Gates show up from two days before a flight. The app looks more often as the flight gets closer and only while someone has it open, to stay inside the free allowance.
+
 ## Good to know
 
 - **Who can see it:** anyone with the address and password. Change `TRIP_PASSWORD` and deploy again to sign everyone out.
 - **Cost:** reading an email and "More ideas" use Claude through Netlify's AI credits. New Netlify accounts on the free plan include some each month. To use your own Anthropic key instead, set `ANTHROPIC_API_KEY`.
 - **What's stored:** the trip, plus the text of each forwarded email until you answer it. The bookings found stay in the log on the Mail page, so you can put them in or take them out later. Emails with no booking in them are deleted right after reading.
-- **Other services:** map pictures come from OpenFreeMap, place search from OpenStreetMap, and exchange rates from Frankfurter.
+- **Other services:** map pictures come from OpenFreeMap, place search from OpenStreetMap, earthquake and tsunami news from the Japan Meteorological Agency, gates from AeroDataBox, and exchange rates from Frankfurter.
 
 ## On your own computer
 

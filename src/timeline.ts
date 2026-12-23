@@ -21,7 +21,14 @@ export function stopFor(stay: Booking, stops: Stop[]): Stop | undefined {
 /** Puts stops, flights and trains into one line, and points out rides nobody has booked. */
 export function timeline(trip: Trip): Row[] {
   const stops = [...trip.stops].sort((a, b) => a.start.localeCompare(b.start) || a.end.localeCompare(b.end));
-  const legs = trip.bookings.filter((b) => b.type !== 'stay').sort((a, b) => a.start.localeCompare(b.start));
+  // A ride with no time yet goes after the ones that day that have one: it's usually the connection.
+  const order = (b: Booking) => (b.start.length > 10 ? b.start : `${b.start}T99`);
+  const legs = trip.bookings.filter((b) => b.type !== 'stay').sort((a, b) => order(a).localeCompare(order(b)));
+  // Flying east over the date line, you land before you left. Go by where each flight starts, not only by the clock.
+  for (let n = 0; n < legs.length; n++) for (let i = 0; i + 1 < legs.length; i++) {
+    const [x, y] = [legs[i], legs[i + 1]];
+    if (x.type === 'flight' && y.type === 'flight' && dateOf(x.start) === dateOf(y.start) && !!x.from && x.from === y.to && x.to !== y.from) [legs[i], legs[i + 1]] = [y, x];
+  }
   const loose = trip.bookings.filter((b) => b.type === 'stay' && !stopFor(b, stops));
   const rows: Row[] = [];
   const seen = new Set<string>();
@@ -57,6 +64,17 @@ export function nightsOf(stop: Stop, stays: Booking[]): Night[] {
   }
   if (at < stop.end) out.push({ from: at, to: stop.end, stay: null });
   return out;
+}
+
+/** Nights booked one after another at the same hotel, as one stay. */
+export type Bed = Night & { parts: Night[] };
+export function bedsOf(stop: Stop, stays: Booking[]): Bed[] {
+  const plain = (n: Night) => n.stay?.title.trim().toLowerCase();
+  return nightsOf(stop, stays).reduce<Bed[]>((out, n) => {
+    const last = out.at(-1);
+    if (last && plain(n) && plain(n) === plain(last) && n.from === last.to) return [...out.slice(0, -1), { ...last, to: n.to, parts: [...last.parts, n] }];
+    return [...out, { ...n, parts: [n] }];
+  }, []);
 }
 
 /** Who you're staying with on a date. On a day you check out with nothing new booked, that's still the old hotel. */

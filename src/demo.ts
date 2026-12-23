@@ -1,7 +1,9 @@
+import type { Member } from '../shared/account';
 import type { Booking, MailItem, Trip } from '../shared/model';
 
-/** Made-up trip for yoursite.netlify.app/?demo. Nothing here is saved. */
+/** The made-up example trip. Nothing here is saved. */
 const b = (x: Partial<Booking> & Pick<Booking, 'id' | 'type' | 'title' | 'start'>): Booking => ({ from: '', to: '', end: null, details: '', address: '', ref: '', price: null, currency: 'USD', by: 'a', ...x });
+export const demoPeople: Member[] = [{ id: 'a', name: 'Ana', face: 'cat', owner: true }, { id: 'b', name: 'Ben', face: 'fox', owner: false }];
 export const demoTrip: Trip = {
   title: 'Japan in March', people: { a: 'Ana', b: 'Ben' }, ready: true,
   stops: [
@@ -25,6 +27,13 @@ export const demoTrip: Trip = {
     { id: 'p5', name: 'Golden Gai', why: 'Tiny bars down narrow lanes', city: 'Tokyo', art: 'beer', day: '2027-03-23', lat: 35.6941, lng: 139.7048, by: 'b' },
     { id: 'p6', name: 'Zenko-ji', why: 'Big old temple at the top of the main street', city: 'Nagano', art: 'temple', day: '2027-03-25', lat: 36.6617, lng: 138.1877, by: 'b' },
   ],
+  notes: [
+    { id: 'n1', stop: 's1', text: 'Matcha KitKats from Don Quijote', done: true },
+    { id: 'n2', stop: 's1', text: 'Sunscreen', done: false },
+    { id: 'n3', stop: 's1', text: 'Good nail clippers', done: false },
+    { id: 'n4', stop: 's1', page: 'w2', text: 'Tea for Mom', done: false },
+  ],
+  pages: [{ id: 's1', stop: 's1', title: "Ana's wish list" }, { id: 'w2', stop: 's1', title: "Ben's wish list" }],
 };
 export const demoMail: MailItem[] = [{
   id: 'm1', at: '2026-12-14T17:00:00Z', who: 'a', from: 'United', subject: 'Your seats', status: 'ready',

@@ -5,7 +5,7 @@ import { acceptOps, MailCard } from '../src/Mail';
 
 const raw = { type: 'stay' as const, cancelled: false, title: 'Sample Kanko Hotel', from: '', to: 'Shintoku', start: '2027-03-25', end: '2027-03-26', details: '', address: '', ref: '4411.222.333', price: 100, currency: 'USD', travelers: null };
 const got = (x: object, id = 'm') => cleanFound({ is_booking: true, bookings: [{ ...raw, ...x }] }, id, 'a')[0];
-const item = (id: string, ...bookings: FoundBooking[]): MailItem => ({ id, at: '2026-12-14T12:00:00Z', who: 'a', from: 'x', subject: id, status: 'ready', bookings });
+const item = (id: string, ...bookings: FoundBooking[]): MailItem => ({ id, at: '2028-03-14T12:00:00Z', who: 'a', from: 'x', subject: id, status: 'ready', bookings });
 const plain = ({ cancelled: _, ...b }: FoundBooking) => b;
 const html = (i: MailItem, mail: MailItem[]) => renderToStaticMarkup(<MailCard item={i} mail={mail} trip={{ ...emptyTrip(), people: { a: 'Ana', b: 'Ben' } }} store={{} as never} />);
 
@@ -40,7 +40,7 @@ it('takes a cancelled hotel out of the trip', async () => {
   expect(await acceptOps(trip, [got({ cancelled: true, start: '' })])).toEqual([{ op: 'remove', list: 'bookings', id: trip.bookings[0].id }]);
 });
 it('keeps every answered booking in the log, to put in or take out', async () => {
-  const yes = { ...item('yes', got({}, 'yes')), filed: 'in' as const }, again = { ...item('again', got({ price: 120 }, 'again')), at: '2026-12-15T12:00:00Z', filed: 'in' as const };
+  const yes = { ...item('yes', got({}, 'yes')), filed: 'in' as const }, again = { ...item('again', got({ price: 120 }, 'again')), at: '2028-03-15T12:00:00Z', filed: 'in' as const };
   const no = { ...item('no', got({ title: 'Other Inn', ref: '7', start: '2027-03-20' }, 'no')), filed: 'out' as const };
   const off = { ...item('off', got({ title: 'Other Inn', ref: '7', cancelled: true, start: '' }, 'off')), filed: 'in' as const };
   const mail = [again, yes, no, off, item('new', got({ title: 'Waiting', ref: '8' }, 'new'))];
